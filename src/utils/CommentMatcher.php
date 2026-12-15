@@ -33,7 +33,13 @@ final class CommentMatcher
             return [];
         }
 
-        foreach ($node->getComments() as $comment) {
+        $comments = $node->getComments();
+        if ($node instanceof Node\ArrayItem) {
+            // Comments after => or ... belong to the value expression, which we skip above.
+            $comments = array_merge($comments, $node->value->getComments());
+        }
+
+        foreach ($comments as $comment) {
             $text = $comment->getText();
 
             /**
