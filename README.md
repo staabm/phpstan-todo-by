@@ -206,6 +206,32 @@ Reference these virtual packages like any other package in your todo-comments:
 `// TODO staabm/mypackage:2.2.0 remove the following function once staabm/mypackage is updated to 2.2.0`
 
 
+### Match PHP against lower bound
+
+By default a `php:` todo-comment is matched against the whole `require.php` range of your `composer.json`.
+With `^7.4 || ^8.0`, a `// TODO php:>=8.2 ...` comment is reported, because the range includes PHP 8.2.
+
+Set `matchPhpAgainstLowerBound` to match against the lowest PHP version your project supports instead:
+
+```neon
+parameters:
+    todo_by:
+        matchPhpAgainstLowerBound: true # default is false
+```
+
+With `"php": ">=8.1 <8.4"` the lower bound is 8.1, so:
+
+| comment               | `matchPhpAgainstLowerBound: false` | `matchPhpAgainstLowerBound: true` |
+|-----------------------|------------------------|-----------------------|
+| `// TODO php:8.0 ...` | reported               | reported              |
+| `// TODO php:8.1 ...` | reported               | reported              |
+| `// TODO php:8.2 ...` | reported               | not reported          |
+
+If the constraint has no lower limit at all (e.g. just `<8.4`), no `php:` comment is reported.
+Beware that `||` means OR: `^8.1 || <8.4` allows anything below 9.0 and therefore has no lower limit.
+Use a space (AND) like `>=8.1 <8.4` instead.
+
+
 ### GitHub issue urls
 
 Comments referencing a full GitHub issue/pull request url, e.g.
