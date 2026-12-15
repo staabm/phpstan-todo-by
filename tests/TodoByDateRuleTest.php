@@ -205,6 +205,20 @@ final class TodoByDateRuleTest extends RuleTestCase
         ]);
     }
 
+    public function testBug172(): void
+    {
+        $this->referenceTime = '2022-12-01';
+
+        $this->analyse([__DIR__ . '/data/bug172.php'], [
+            ['Expired on 2000-12-08: First item.', 4],
+            ['Expired on 2000-12-08: Keyed item.', 6],
+            ['Expired on 2000-12-08: Value.', 7],
+            ['Expired on 2000-12-08: Nested value.', 9],
+            ['Expired on 2000-12-08: Nested item.', 11],
+            ['Expired on 2000-12-08: Spread.', 14],
+        ]);
+    }
+
     public function testRequireUsername(): void
     {
         $this->referenceTime = 'now';
