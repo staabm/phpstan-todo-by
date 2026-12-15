@@ -1,5 +1,6 @@
 parametersSchema:
     todo_by: structure([
+        matchPhpAgainstLowerBound: bool()
         nonIgnorable: bool()
         requireUsername: bool()
         referenceTime: string()
@@ -37,6 +38,8 @@ parametersSchema:
 parameters:
     todo_by:
         nonIgnorable: true
+
+        matchPhpAgainstLowerBound: false
 
         # whether to require every date/version/package/issue/ticket TODO to be
         # attributed to a username, e.g. "// TODO@john: ...".
@@ -163,6 +166,7 @@ services:
             workingDirectory: %currentWorkingDirectory%
             virtualPackages: %todo_by.virtualPackages%
             requireUsername: %todo_by.requireUsername%
+            matchPhpAgainstLowerBound: %todo_by.matchPhpAgainstLowerBound%
 
     -
         class: staabm\PHPStanTodoBy\TodoByIssueUrlRule
