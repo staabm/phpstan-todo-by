@@ -2,14 +2,18 @@
 
 namespace staabm\PHPStanTodoBy\Tests;
 
-use PHPUnit\Framework\TestCase;
+use PHPStan\Analyser\DependencyTracker;
+use PHPStan\Cache\Cache;
+use PHPStan\Testing\PHPStanTestCase;
 use RuntimeException;
 use staabm\PHPStanTodoBy\HttpRevalidationResultCacheValueExtension;
+use staabm\PHPStanTodoBy\utils\ticket\LastKnownStatusStorage;
+use staabm\PHPStanTodoBy\utils\ticket\TicketStatusUnavailableException;
 
 /**
  * @internal
  */
-final class HttpRevalidationResultCacheValueExtensionTest extends TestCase
+final class HttpRevalidationResultCacheValueExtensionTest extends PHPStanTestCase
 {
     /**
      * @dataProvider provideIntervals
@@ -19,9 +23,9 @@ final class HttpRevalidationResultCacheValueExtensionTest extends TestCase
         $fetchedAt = 1_700_000_000;
         $key = (string) $fetchedAt;
 
-        $whenFetched = new HttpRevalidationResultCacheValueExtension($revalidateAfter, $fetchedAt);
-        $justBefore = new HttpRevalidationResultCacheValueExtension($revalidateAfter, $fetchedAt + $seconds - 1);
-        $reached = new HttpRevalidationResultCacheValueExtension($revalidateAfter, $fetchedAt + $seconds);
+        $whenFetched = new HttpRevalidationResultCacheValueExtension($revalidateAfter, $this->createStorage(), $fetchedAt);
+        $justBefore = new HttpRevalidationResultCacheValueExtension($revalidateAfter, $this->createStorage(), $fetchedAt + $seconds - 1);
+        $reached = new HttpRevalidationResultCacheValueExtension($revalidateAfter, $this->createStorage(), $fetchedAt + $seconds);
 
         static::assertSame($whenFetched->getValue($key), $justBefore->getValue($key));
         static::assertNotSame($whenFetched->getValue($key), $reached->getValue($key));
@@ -44,7 +48,7 @@ final class HttpRevalidationResultCacheValueExtensionTest extends TestCase
     {
         $this->expectException(RuntimeException::class);
 
-        new HttpRevalidationResultCacheValueExtension($revalidateAfter);
+        new HttpRevalidationResultCacheValueExtension($revalidateAfter, $this->createStorage());
     }
 
     /**
@@ -55,5 +59,82 @@ final class HttpRevalidationResultCacheValueExtensionTest extends TestCase
         yield ['not an interval'];
         yield ['0 seconds'];
         yield ['-1 day'];
+    }
+
+    public function testLastKnownStatusIsUsedWhenRequestFails(): void
+    {
+        $storage = $this->createStorage();
+        $now = 1_700_000_000;
+
+        $keys = [];
+        $tracker = $this->createMock(DependencyTracker::class);
+        $tracker->method('trackValueDependency')->willReturnCallback(static function (string $class, string $key) use (&$keys): void {
+            $keys[] = $key;
+        });
+
+        $online = new HttpRevalidationResultCacheValueExtension('1 day', $storage, $now);
+        $statuses = ['FOO-1' => 'Open', 'FOO-2' => null];
+        static::assertSame($statuses, $online->fetchStatuses($tracker, 'jira', ['FOO-1', 'FOO-2'], static fn (): array => $statuses));
+
+        $requests = 0;
+        $failing = static function () use (&$requests): array {
+            ++$requests;
+            throw new TicketStatusUnavailableException('offline');
+        };
+        $offline = new HttpRevalidationResultCacheValueExtension('1 day', $storage, $now + 100);
+        static::assertSame($statuses, $offline->fetchStatuses($tracker, 'jira', ['FOO-1', 'FOO-2'], $failing));
+        static::assertSame(['FOO-1' => 'Open'], $offline->fetchStatuses($tracker, 'jira', ['FOO-1'], $failing));
+        static::assertSame(1, $requests, 'an unreachable system must only be requested once per process');
+
+        // successful requests are re-used for the whole interval, failed ones are retried on the next run
+        $nextRun = new HttpRevalidationResultCacheValueExtension('1 day', $storage, $now + 101);
+        static::assertCount(3, $keys);
+        static::assertSame('fresh', $nextRun->getValue($keys[0]));
+        static::assertSame('fresh', $offline->getValue($keys[1]));
+        static::assertSame('stale', $nextRun->getValue($keys[1]));
+    }
+
+    public function testFailureIsReportedWithoutLastKnownStatus(): void
+    {
+        $storage = $this->createStorage();
+        $storage->save('jira', ['FOO-1' => 'Open']);
+        $extension = new HttpRevalidationResultCacheValueExtension('1 day', $storage);
+
+        $this->expectException(TicketStatusUnavailableException::class);
+
+        $extension->fetchStatuses(
+            $this->createMock(DependencyTracker::class),
+            'jira',
+            ['FOO-1', 'FOO-2'],
+            static function (): array {
+                throw new TicketStatusUnavailableException('offline');
+            }
+        );
+    }
+
+    public function testOtherErrorsAreNotHidden(): void
+    {
+        $storage = $this->createStorage();
+        $storage->save('jira', ['FOO-1' => 'Open']);
+        $extension = new HttpRevalidationResultCacheValueExtension('1 day', $storage);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('invalid credentials');
+
+        $extension->fetchStatuses(
+            $this->createMock(DependencyTracker::class),
+            'jira',
+            ['FOO-1'],
+            static function (): array {
+                throw new RuntimeException('invalid credentials');
+            }
+        );
+    }
+
+    private function createStorage(): LastKnownStatusStorage
+    {
+        // unique directory, to not share statuses between tests
+        /** @phpstan-ignore-next-line missing bc promise */
+        return new LastKnownStatusStorage(self::getContainer()->getByType(Cache::class), uniqid(__CLASS__, true));
     }
 }

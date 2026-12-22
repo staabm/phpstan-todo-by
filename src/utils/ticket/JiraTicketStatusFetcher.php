@@ -51,8 +51,12 @@ final class JiraTicketStatusFetcher implements TicketStatusFetcher
         $urlsToKeys = array_flip($ticketUrls);
         foreach ($responses as $url => [$responseCode, $response]) {
             if (404 === $responseCode) {
-                $results[$url] = null;
+                $results[$urlsToKeys[$url]] = null;
                 continue;
+            }
+
+            if (TicketStatusUnavailableException::isTemporaryFailure($responseCode)) {
+                throw new TicketStatusUnavailableException("Could not fetch ticket's status from Jira with url $url. Jira responded with status $responseCode.", $responseCode);
             }
 
             if (401 === $responseCode || 403 === $responseCode) {

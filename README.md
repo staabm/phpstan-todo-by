@@ -248,6 +248,11 @@ parameters:
 Tickets might be requested more often: unless PHPStan re-uses the errors of rules on collected data
 (`reuseCollectedDataRuleErrors` feature toggle, part of bleeding edge), their state is requested on every run.
 
+When a request fails temporarily (no network, timeout, rate limit or server error), the last known state is used
+and requested again on the next run. PHPStan only reports the failure when there is no last known state yet.
+The last known state is stored in the PHPStan `tmpDir`, therefore persist the whole directory between CI runs
+instead of only the result cache file.
+
 
 ### Issue tracker key support
 

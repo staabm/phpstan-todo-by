@@ -12,6 +12,7 @@ use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\ticket\TicketRuleConfiguration;
 
 use function array_key_exists;
+use function get_class;
 use function in_array;
 use function strlen;
 
@@ -71,10 +72,12 @@ final class TodoByTicketRule implements Rule
             return [];
         }
 
-        $this->httpRevalidation->trackRequest($scope);
-
-        $keyToTicketStatus = $this->configuration->getFetcher()->fetchTicketStatus(
-            array_keys($ticketKeys)
+        $fetcher = $this->configuration->getFetcher();
+        $keyToTicketStatus = $this->httpRevalidation->fetchStatuses(
+            $scope,
+            get_class($fetcher),
+            array_keys($ticketKeys),
+            static fn (array $tickets): array => $fetcher->fetchTicketStatus($tickets)
         );
 
         $errors = [];

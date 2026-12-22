@@ -86,11 +86,22 @@ final class GitHubTicketStatusFetcher implements TicketStatusFetcher
 
         foreach ($responses as $url => [$responseCode, $response]) {
             if (404 === $responseCode) {
-                $results[$url] = null;
+                foreach ($urlsToKeys[$url] as $ticketKey) {
+                    $results[$ticketKey] = null;
+                }
                 continue;
             }
 
-            if (401 === $responseCode || 403 === $responseCode) {
+            // GitHub also responds with 403 when the rate limit is exceeded
+            if (403 === $responseCode) {
+                throw new TicketStatusUnavailableException("GitHub responded with status $responseCode for url $url. The rate limit might be exceeded or the GitHub credentials configuration might be invalid.", $responseCode);
+            }
+
+            if (TicketStatusUnavailableException::isTemporaryFailure($responseCode)) {
+                throw new TicketStatusUnavailableException("Could not fetch ticket's status from GitHub with $url. GitHub responded with status $responseCode.", $responseCode);
+            }
+
+            if (401 === $responseCode) {
                 throw new RuntimeException("GitHub responded with status $responseCode for url $url. GitHub credentials configuration might be invalid.");
             }
 
