@@ -1,0 +1,8 @@
+parameters:
+  level: max
+  tmpDir: tmp
+  paths:
+    - src/
+  todo_by:
+      issueUrl:
+          enabled: false
