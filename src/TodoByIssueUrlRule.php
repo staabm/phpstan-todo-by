@@ -74,10 +74,13 @@ final class TodoByIssueUrlRule implements Rule
                 $username = $match['username'][0];
                 $wholeMatchStartOffset = $match[0][1];
 
-                $this->httpRevalidation->trackRequest($scope);
-
                 $apiUrl = $this->fetcher->buildUrl($owner, $repo, $issueNumber);
-                $fetchedStatuses = $this->fetcher->fetchTicketStatusByUrls([$apiUrl => $apiUrl]);
+                $fetchedStatuses = $this->httpRevalidation->fetchStatuses(
+                    $scope,
+                    'github-url',
+                    [$apiUrl],
+                    fn (): array => $this->fetcher->fetchTicketStatusByUrls([$apiUrl => $apiUrl])
+                );
 
                 if (!array_key_exists($apiUrl, $fetchedStatuses) || null === $fetchedStatuses[$apiUrl]) {
                     $errors[] = $this->errorBuilder->buildError(

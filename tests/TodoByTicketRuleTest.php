@@ -23,7 +23,7 @@ final class TodoByTicketRuleTest extends RuleTestCase
         return new TodoByTicketRule(
             $this->getTicketConfiguration(),
             new ExpiredCommentErrorBuilder(true),
-            new HttpRevalidationResultCacheValueExtension('1 day'),
+            self::getContainer()->getByType(HttpRevalidationResultCacheValueExtension::class),
             $this->requireUsername,
         );
     }
@@ -51,6 +51,13 @@ final class TodoByTicketRuleTest extends RuleTestCase
             ['APP', 'FOO', 'F01'],
             $fetcher,
         );
+    }
+
+    public static function getAdditionalConfigFiles(): array
+    {
+        return [
+            __DIR__ . '/../extension.neon',
+        ];
     }
 
     public function testRule(): void

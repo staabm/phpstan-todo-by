@@ -159,6 +159,11 @@ services:
             revalidateAfter: %todo_by.http.revalidateAfter%
 
     -
+        class: staabm\PHPStanTodoBy\utils\ticket\LastKnownStatusStorage
+        arguments:
+            workingDirectory: %currentWorkingDirectory%
+
+    -
         class: staabm\PHPStanTodoBy\TodoByTicketRule
         arguments:
             requireUsername: %todo_by.requireUsername%

@@ -47,6 +47,10 @@ final class YouTrackTicketStatusFetcher implements TicketStatusFetcher
         $results = [];
         $urlsToKeys = array_flip($ticketUrls);
         foreach ($responses as $url => [$responseCode, $response]) {
+            if (TicketStatusUnavailableException::isTemporaryFailure($responseCode)) {
+                throw new TicketStatusUnavailableException("Could not fetch ticket's status from YouTrack with url $url. YouTrack responded with status $responseCode.", $responseCode);
+            }
+
             if (401 === $responseCode || 403 === $responseCode) {
                 throw new RuntimeException("YouTrack responded with status $responseCode for url $url. YouTrack credentials configuration might be invalid.");
             }

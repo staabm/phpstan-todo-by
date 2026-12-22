@@ -5,6 +5,7 @@ namespace staabm\PHPStanTodoBy\utils;
 use CurlShareHandle;
 use CurlSharePersistentHandle;
 use RuntimeException;
+use staabm\PHPStanTodoBy\utils\ticket\TicketStatusUnavailableException;
 
 use function function_exists;
 use function is_string;
@@ -87,7 +88,7 @@ final class HttpClient
                 if (null === $message) {
                     $message = "Could not fetch url $url";
                 }
-                throw new RuntimeException($message);
+                throw new TicketStatusUnavailableException($message);
             }
 
             $responseCode = curl_getinfo($handle, CURLINFO_RESPONSE_CODE);

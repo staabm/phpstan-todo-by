@@ -31,6 +31,11 @@ jobs:
                             diff -w <(vendor/bin/phpstan analyse --error-format=prettyJson --no-progress | sed "s|$(pwd)/||") expected-errors.json
                     -   os: ubuntu-latest
                         php-version: '8.2'
+                        test-dir: tests-e2e/http-errors/
+                        script: |
+                            ./test.sh
+                    -   os: ubuntu-latest
+                        php-version: '8.2'
                         test-dir: tests-e2e/issue-url-disabled/
                         script: |
                             diff -w <(vendor/bin/phpstan analyse --error-format=prettyJson --no-progress | sed "s|$(pwd)/||") expected-errors.json
