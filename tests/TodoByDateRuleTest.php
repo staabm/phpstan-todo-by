@@ -4,6 +4,7 @@ namespace staabm\PHPStanTodoBy\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use staabm\PHPStanTodoBy\DateExpirationResultCacheValueExtension;
 use staabm\PHPStanTodoBy\TodoByDateRule;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 
@@ -20,10 +21,17 @@ final class TodoByDateRuleTest extends RuleTestCase
     protected function getRule(): Rule
     {
         return new TodoByDateRule(
-            $this->referenceTime,
+            new DateExpirationResultCacheValueExtension($this->referenceTime),
             new ExpiredCommentErrorBuilder(true),
             $this->requireUsername
         );
+    }
+
+    public static function getAdditionalConfigFiles(): array
+    {
+        return [
+            __DIR__ . '/../extension.neon',
+        ];
     }
 
     public function testRule(): void
