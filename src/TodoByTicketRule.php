@@ -7,12 +7,12 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\Rule;
-use ReflectionClass;
 use RuntimeException;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\ticket\TicketRuleConfiguration;
 
 use function array_key_exists;
+use function get_class;
 use function in_array;
 use function strlen;
 
@@ -76,7 +76,7 @@ final class TodoByTicketRule implements Rule
         $keyToTicketStatus = $this->httpRevalidation->fetchStatuses(
             $scope,
             // $fetcher::class requires PHP 8+
-            (new ReflectionClass($fetcher))->getName(), /** @phpstan-ignore phpstanApi.runtimeReflection */
+            get_class($fetcher),
             array_keys($ticketKeys),
             static fn (array $tickets): array => $fetcher->fetchTicketStatus($tickets)
         );
