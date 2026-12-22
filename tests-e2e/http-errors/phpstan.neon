@@ -1,0 +1,22 @@
+includes:
+  - github-token.neon.php
+  # re-uses errors of the ticket rule from the result cache
+  - phar://phpstan.phar/conf/bleedingEdge.neon
+
+parameters:
+  level: max
+  tmpDir: tmp
+  paths:
+    - src/
+  todo_by:
+      http:
+          revalidateAfter: "1 second"
+      ticket:
+          enabled: true
+          tracker: jira
+          keyPrefixes:
+              - FOO
+          resolvedStatuses:
+              - Done
+          jira:
+              server: http://127.0.0.1:8932
