@@ -4,6 +4,7 @@ namespace staabm\PHPStanTodoBy\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use staabm\PHPStanTodoBy\HttpRevalidationResultCacheValueExtension;
 use staabm\PHPStanTodoBy\TodoByTicketCollector;
 use staabm\PHPStanTodoBy\TodoByTicketRule;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
@@ -22,6 +23,7 @@ final class TodoByTicketRuleTest extends RuleTestCase
         return new TodoByTicketRule(
             $this->getTicketConfiguration(),
             new ExpiredCommentErrorBuilder(true),
+            new HttpRevalidationResultCacheValueExtension('1 day'),
             $this->requireUsername,
         );
     }

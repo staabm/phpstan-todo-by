@@ -153,6 +153,12 @@ services:
             referenceTime: %todo_by.referenceTime%
 
     -
+        class: staabm\PHPStanTodoBy\HttpRevalidationResultCacheValueExtension
+        tags: [phpstan.resultCacheValueExtension]
+        arguments:
+            revalidateAfter: %todo_by.http.revalidateAfter%
+
+    -
         class: staabm\PHPStanTodoBy\TodoByTicketRule
         arguments:
             requireUsername: %todo_by.requireUsername%

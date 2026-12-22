@@ -3,6 +3,7 @@
 namespace staabm\PHPStanTodoBy;
 
 use PhpParser\Node;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\Rule;
@@ -23,15 +24,18 @@ final class TodoByTicketRule implements Rule
 
     private TicketRuleConfiguration $configuration;
     private ExpiredCommentErrorBuilder $errorBuilder;
+    private HttpRevalidationResultCacheValueExtension $httpRevalidation;
     private bool $requireUsername;
 
     public function __construct(
         TicketRuleConfiguration $configuration,
         ExpiredCommentErrorBuilder $errorBuilder,
+        HttpRevalidationResultCacheValueExtension $httpRevalidation,
         bool $requireUsername = false
     ) {
         $this->configuration = $configuration;
         $this->errorBuilder = $errorBuilder;
+        $this->httpRevalidation = $httpRevalidation;
         $this->requireUsername = $requireUsername;
     }
 
@@ -40,6 +44,9 @@ final class TodoByTicketRule implements Rule
         return CollectedDataNode::class;
     }
 
+    /**
+     * @param Scope&DependencyTracker $scope
+     */
     public function processNode(Node $node, Scope $scope): array
     {
         $collectorData = $node->get(TodoByTicketCollector::class);
@@ -63,6 +70,8 @@ final class TodoByTicketRule implements Rule
         if ([] === $ticketKeys) {
             return [];
         }
+
+        $this->httpRevalidation->trackRequest($scope);
 
         $keyToTicketStatus = $this->configuration->getFetcher()->fetchTicketStatus(
             array_keys($ticketKeys)
