@@ -4,6 +4,7 @@ namespace staabm\PHPStanTodoBy\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use staabm\PHPStanTodoBy\ReferenceVersionResultCacheValueExtension;
 use staabm\PHPStanTodoBy\TodoByVersionRule;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\ReferenceVersionFinder;
@@ -19,10 +20,16 @@ final class TodoByVersionRuleNonSemverTagTest extends RuleTestCase
     protected function getRule(): Rule
     {
         return new TodoByVersionRule(
-            true,
-            new ReferenceVersionFinder('nextMajor', new StaticTagFetcher($this->tag)),
+            new ReferenceVersionResultCacheValueExtension(true, new ReferenceVersionFinder('nextMajor', new StaticTagFetcher($this->tag)), __DIR__),
             new ExpiredCommentErrorBuilder(true)
         );
+    }
+
+    public static function getAdditionalConfigFiles(): array
+    {
+        return [
+            __DIR__ . '/../extension.neon',
+        ];
     }
 
     // https://github.com/staabm/phpstan-todo-by/issues/203

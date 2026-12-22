@@ -4,6 +4,7 @@ namespace staabm\PHPStanTodoBy\Tests;
 
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use staabm\PHPStanTodoBy\ReferenceVersionResultCacheValueExtension;
 use staabm\PHPStanTodoBy\TodoByVersionRule;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\ReferenceVersionFinder;
@@ -19,10 +20,16 @@ final class TodoByVersionRuleSingleTimeFetchterTest extends RuleTestCase
     protected function getRule(): Rule
     {
         return new TodoByVersionRule(
-            false,
-            new ReferenceVersionFinder($this->referenceVersion, new SingleTimeTagFetcher()),
+            new ReferenceVersionResultCacheValueExtension(false, new ReferenceVersionFinder($this->referenceVersion, new SingleTimeTagFetcher()), __DIR__),
             new ExpiredCommentErrorBuilder(true)
         );
+    }
+
+    public static function getAdditionalConfigFiles(): array
+    {
+        return [
+            __DIR__ . '/../extension.neon',
+        ];
     }
 
     public function testMultiGitRepoCache(): void

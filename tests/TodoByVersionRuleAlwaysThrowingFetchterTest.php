@@ -6,6 +6,7 @@ use Exception;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use RuntimeException;
+use staabm\PHPStanTodoBy\ReferenceVersionResultCacheValueExtension;
 use staabm\PHPStanTodoBy\TodoByVersionRule;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\LatestTagNotFoundException;
@@ -24,10 +25,16 @@ final class TodoByVersionRuleAlwaysThrowingFetchterTest extends RuleTestCase
     protected function getRule(): Rule
     {
         return new TodoByVersionRule(
-            true,
-            new ReferenceVersionFinder($this->referenceVersion, new AlwaysThrowingTagFetcher($this->exception)),
+            new ReferenceVersionResultCacheValueExtension(true, new ReferenceVersionFinder($this->referenceVersion, new AlwaysThrowingTagFetcher($this->exception)), __DIR__),
             new ExpiredCommentErrorBuilder(true)
         );
+    }
+
+    public static function getAdditionalConfigFiles(): array
+    {
+        return [
+            __DIR__ . '/../extension.neon',
+        ];
     }
 
     // make sure no tag-fetching is done internally when no version related comments are present
