@@ -135,8 +135,13 @@ services:
         class: staabm\PHPStanTodoBy\TodoByDateRule
         tags: [phpstan.rules.rule]
         arguments:
-            referenceTime: %todo_by.referenceTime%
             requireUsername: %todo_by.requireUsername%
+
+    -
+        class: staabm\PHPStanTodoBy\DateExpirationResultCacheValueExtension
+        tags: [phpstan.resultCacheValueExtension]
+        arguments:
+            referenceTime: %todo_by.referenceTime%
 
     -
         class: staabm\PHPStanTodoBy\TodoByTicketRule

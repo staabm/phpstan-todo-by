@@ -7,6 +7,11 @@ on:
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
 
+permissions:
+    contents: read
+    issues: read
+    pull-requests: read
+
 jobs:
     phpunit:
         runs-on: ${{ matrix.os }}
@@ -36,6 +41,11 @@ jobs:
                             diff -w <(vendor/bin/phpstan analyse --error-format=prettyJson --no-progress | sed "s|$(pwd)/||") expected-errors.json
                     -   os: ubuntu-latest
                         php-version: '8.2'
+                        test-dir: tests-e2e/result-cache-date/
+                        script: |
+                            ./test.sh
+                    -   os: ubuntu-latest
+                        php-version: '8.2'
                         test-dir: tests-e2e/youtrack/
                         script: |
                             diff -w <(vendor/bin/phpstan analyse --error-format=prettyJson --no-progress | sed "s|$(pwd)/||") expected-errors.json
@@ -57,9 +67,12 @@ jobs:
                 working-directory: ${{ matrix.test-dir }}
                 if: "github.event_name != 'push' && github.event.pull_request.head.repo.full_name != github.repository"
 
-            -   run: "composer require --dev staabm/phpstan-todo-by:dev-${{ github.head_ref || github.ref_name }}"
+            -   run: "composer require --dev --with-all-dependencies staabm/phpstan-todo-by:dev-${{ github.head_ref || github.ref_name }}"
                 working-directory: ${{ matrix.test-dir }}
 
             -   name: "Tests"
                 run: "${{ matrix.script }}"
                 working-directory: ${{ matrix.test-dir }}
+                env:
+                    # authenticated GitHub API requests have a higher rate limit
+                    TODOBY_GITHUB_TOKEN: ${{ github.token }}

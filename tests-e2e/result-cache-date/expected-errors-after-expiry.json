@@ -1,0 +1,32 @@
+{
+    "totals": {
+        "errors": 0,
+        "file_errors": 3
+    },
+    "files": {
+        "src/todo.php": {
+            "errors": 3,
+            "messages": [
+                {
+                    "message": "Expired on %WEEK_AGO%: expired a week ago.",
+                    "line": 3,
+                    "ignorable": false,
+                    "identifier": "todoBy.date"
+                },
+                {
+                    "message": "Expired on %DAYS_AGO%: expired a few days ago.",
+                    "line": 4,
+                    "ignorable": false,
+                    "identifier": "todoBy.date"
+                },
+                {
+                    "message": "Expired on %TODAY%: expires today.",
+                    "line": 5,
+                    "ignorable": false,
+                    "identifier": "todoBy.date"
+                }
+            ]
+        }
+    },
+    "errors": []
+}
