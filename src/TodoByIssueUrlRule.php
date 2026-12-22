@@ -3,6 +3,7 @@
 namespace staabm\PHPStanTodoBy;
 
 use PhpParser\Node;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use staabm\PHPStanTodoBy\utils\CommentMatcher;
@@ -34,15 +35,18 @@ final class TodoByIssueUrlRule implements Rule
 
     private ExpiredCommentErrorBuilder $errorBuilder;
     private GitHubTicketStatusFetcher $fetcher;
+    private HttpRevalidationResultCacheValueExtension $httpRevalidation;
     private bool $requireUsername;
 
     public function __construct(
         ExpiredCommentErrorBuilder $errorBuilder,
         GitHubTicketStatusFetcher $fetcher,
+        HttpRevalidationResultCacheValueExtension $httpRevalidation,
         bool $requireUsername = false
     ) {
         $this->errorBuilder = $errorBuilder;
         $this->fetcher = $fetcher;
+        $this->httpRevalidation = $httpRevalidation;
         $this->requireUsername = $requireUsername;
     }
 
@@ -51,6 +55,9 @@ final class TodoByIssueUrlRule implements Rule
         return Node::class;
     }
 
+    /**
+     * @param Scope&DependencyTracker $scope
+     */
     public function processNode(Node $node, Scope $scope): array
     {
         $it = CommentMatcher::matchComments($node, self::PATTERN);
@@ -66,6 +73,8 @@ final class TodoByIssueUrlRule implements Rule
                 $todoText = trim($match['comment'][0]);
                 $username = $match['username'][0];
                 $wholeMatchStartOffset = $match[0][1];
+
+                $this->httpRevalidation->trackRequest($scope);
 
                 $apiUrl = $this->fetcher->buildUrl($owner, $repo, $issueNumber);
                 $fetchedStatuses = $this->fetcher->fetchTicketStatusByUrls([$apiUrl => $apiUrl]);

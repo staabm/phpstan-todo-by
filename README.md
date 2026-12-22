@@ -229,6 +229,26 @@ The API requests are authenticated with the `ticket.github.credentials` (or `tic
 parameter, which is required for private repositories and raises the GitHub API rate limit.
 
 
+### Revalidation of HTTP based results
+
+The state of GitHub issues and issue tracker tickets can change without any change in your code.
+Results based on such HTTP requests are therefore re-used from the PHPStan result cache for at most 1 day.
+After that, the affected comments are checked again on the next PHPStan run.
+
+The interval applies to GitHub issue urls and all supported issue trackers, and can be configured:
+
+```neon
+parameters:
+    todo_by:
+        http:
+            # any relative strtotime() compatible interval
+            revalidateAfter: "12 hours" # default is "1 day"
+```
+
+Tickets might be requested more often: unless PHPStan re-uses the errors of rules on collected data
+(`reuseCollectedDataRuleErrors` feature toggle, part of bleeding edge), their state is requested on every run.
+
+
 ### Issue tracker key support
 
 Optionally you can configure this extension to analyze your comments with issue tracker ticket keys.

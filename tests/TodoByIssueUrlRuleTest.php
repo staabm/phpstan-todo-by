@@ -5,6 +5,7 @@ namespace staabm\PHPStanTodoBy\Tests;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use RuntimeException;
+use staabm\PHPStanTodoBy\HttpRevalidationResultCacheValueExtension;
 use staabm\PHPStanTodoBy\TodoByIssueUrlRule;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\ticket\GitHubTicketStatusFetcher;
@@ -19,7 +20,8 @@ final class TodoByIssueUrlRuleTest extends RuleTestCase
     {
         return new TodoByIssueUrlRule(
             new ExpiredCommentErrorBuilder(true),
-            self::getContainer()->getByType(GitHubTicketStatusFetcher::class)
+            self::getContainer()->getByType(GitHubTicketStatusFetcher::class),
+            self::getContainer()->getByType(HttpRevalidationResultCacheValueExtension::class)
         );
     }
 
