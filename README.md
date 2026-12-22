@@ -161,6 +161,8 @@ parameters:
 
 As shown in the "Reference time"-paragraph above, you might even use a env variable instead.
 
+When a new git tag changes the reference version, files containing version-todo-comments are re-analysed on the next PHPStan run, even if they are contained in the result cache.
+
 > [!NOTE]
 > The reference version is not applied to package-version-todo-comments which are matched against `composer.lock` instead.
 

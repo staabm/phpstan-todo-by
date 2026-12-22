@@ -169,10 +169,16 @@ services:
             requireUsername: %todo_by.requireUsername%
 
     -
+        class: staabm\PHPStanTodoBy\ReferenceVersionResultCacheValueExtension
+        tags: [phpstan.resultCacheValueExtension]
+        arguments:
+            singleGitRepo: %todo_by.singleGitRepo%
+            workingDirectory: %currentWorkingDirectory%
+
+    -
         class: staabm\PHPStanTodoBy\TodoByVersionRule
         tags: [phpstan.rules.rule]
         arguments:
-            singleGitRepo: %todo_by.singleGitRepo%
             requireUsername: %todo_by.requireUsername%
 
     -

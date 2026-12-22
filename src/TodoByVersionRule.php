@@ -4,6 +4,7 @@ namespace staabm\PHPStanTodoBy;
 
 use Composer\Semver\VersionParser;
 use PhpParser\Node;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -11,11 +12,8 @@ use staabm\PHPStanTodoBy\utils\CommentMatcher;
 use staabm\PHPStanTodoBy\utils\ExpiredCommentErrorBuilder;
 use staabm\PHPStanTodoBy\utils\InvalidTagException;
 use staabm\PHPStanTodoBy\utils\LatestTagNotFoundException;
-use staabm\PHPStanTodoBy\utils\ReferenceVersionFinder;
 use UnexpectedValueException;
 
-use function array_key_exists;
-use function dirname;
 use function in_array;
 use function strlen;
 use function trim;
@@ -41,28 +39,19 @@ final class TodoByVersionRule implements Rule
         }ix
         REGEXP;
 
-    private ReferenceVersionFinder $referenceVersionFinder;
-
-    private bool $singleGitRepo;
-
-    /**
-     * @var array<string, string>
-     */
-    private array $referenceVersions = [];
+    private ReferenceVersionResultCacheValueExtension $referenceVersion;
 
     private ExpiredCommentErrorBuilder $errorBuilder;
 
     private bool $requireUsername;
 
     public function __construct(
-        bool $singleGitRepo,
-        ReferenceVersionFinder $refVersionFinder,
+        ReferenceVersionResultCacheValueExtension $referenceVersion,
         ExpiredCommentErrorBuilder $errorBuilder,
         bool $requireUsername = false
     ) {
-        $this->referenceVersionFinder = $refVersionFinder;
+        $this->referenceVersion = $referenceVersion;
         $this->errorBuilder = $errorBuilder;
-        $this->singleGitRepo = $singleGitRepo;
         $this->requireUsername = $requireUsername;
     }
 
@@ -71,6 +60,9 @@ final class TodoByVersionRule implements Rule
         return Node::class;
     }
 
+    /**
+     * @param Scope&DependencyTracker $scope
+     */
     public function processNode(Node $node, Scope $scope): array
     {
         $it = CommentMatcher::matchComments($node, self::PATTERN);
@@ -78,8 +70,12 @@ final class TodoByVersionRule implements Rule
         $errors = [];
         $versionParser = new VersionParser();
         foreach ($it as $comment => $matches) {
+            $referenceVersionKey = $this->referenceVersion->getKey($scope->getFile());
+            // re-analyse the file when the reference version changes, even if the file itself did not change
+            $scope->trackValueDependency(ReferenceVersionResultCacheValueExtension::class, $referenceVersionKey);
+
             try {
-                $referenceVersion = $this->getReferenceVersion($scope);
+                $referenceVersion = $this->referenceVersion->getReferenceVersion($referenceVersionKey);
             } catch (LatestTagNotFoundException $e) {
                 return [
                     RuleErrorBuilder::message($e->getMessage())
@@ -158,29 +154,6 @@ final class TodoByVersionRule implements Rule
         }
 
         return $errors;
-    }
-
-    private function getReferenceVersion(Scope $scope): string
-    {
-        if ($this->singleGitRepo) {
-            // same reference shared by all files
-            $cacheKey = '__todoby__global__';
-            $workingDirectory = null;
-        } else {
-            // reference only shared between files in the same directory
-            // slower but adds support for analyzing codebases with several git clones
-            $cacheKey = $workingDirectory = dirname($scope->getFile());
-        }
-
-        if (!array_key_exists($cacheKey, $this->referenceVersions)) {
-            $versionParser = new VersionParser();
-            // lazy get the version, as it might incur subprocess creation
-            $this->referenceVersions[$cacheKey] = $versionParser->normalize(
-                $this->referenceVersionFinder->find($workingDirectory)
-            );
-        }
-
-        return $this->referenceVersions[$cacheKey];
     }
 
     private function getVersionComparator(string $version): ?string
