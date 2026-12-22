@@ -6,6 +6,9 @@ parametersSchema:
         referenceVersion: string()
         singleGitRepo: bool()
         virtualPackages: arrayOf(string(), string())
+        http: structure([
+            revalidateAfter: string()
+        ])
         issueUrl: structure([
             enabled: bool()
         ])
@@ -55,6 +58,12 @@ parameters:
 
         # a map of additional packages to match package-comments against
         virtualPackages: []
+
+        http:
+            # how long results based on HTTP requests (GitHub issue urls, issue tracker tickets)
+            # are re-used from the PHPStan result cache, before the data is requested again.
+            # any relative strtotime() compatible interval, e.g. "12 hours" or "1 week"
+            revalidateAfter: "1 day"
 
         issueUrl:
             # whether to analyze comments referencing a full GitHub issue/pull request url.
