@@ -1,3 +1,6 @@
+includes:
+  - github-token.neon.php
+
 parameters:
   level: max
   paths:

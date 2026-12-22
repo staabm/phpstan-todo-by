@@ -7,6 +7,11 @@ on:
     pull_request:
         types: [opened, synchronize, reopened, ready_for_review]
 
+permissions:
+    contents: read
+    issues: read
+    pull-requests: read
+
 jobs:
     phpunit:
         runs-on: ${{ matrix.os }}
@@ -68,3 +73,6 @@ jobs:
             -   name: "Tests"
                 run: "${{ matrix.script }}"
                 working-directory: ${{ matrix.test-dir }}
+                env:
+                    # authenticated GitHub API requests have a higher rate limit
+                    TODOBY_GITHUB_TOKEN: ${{ github.token }}
