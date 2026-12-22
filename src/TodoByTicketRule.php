@@ -75,7 +75,6 @@ final class TodoByTicketRule implements Rule
         $fetcher = $this->configuration->getFetcher();
         $keyToTicketStatus = $this->httpRevalidation->fetchStatuses(
             $scope,
-            // $fetcher::class requires PHP 8+
             get_class($fetcher),
             array_keys($ticketKeys),
             static fn (array $tickets): array => $fetcher->fetchTicketStatus($tickets)
