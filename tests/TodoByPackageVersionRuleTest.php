@@ -20,12 +20,18 @@ final class TodoByPackageVersionRuleTest extends RuleTestCase
      */
     private array $virtualPackages = [];
 
+    private bool $matchPhpAgainstLowerBound = false;
+
+    private string $workingDirectory = '';
+
     protected function getRule(): Rule
     {
         return new TodoByPackageVersionRule(
             new ExpiredCommentErrorBuilder(true),
-            dirname(__DIR__),
+            $this->workingDirectory ?: dirname(__DIR__),
             $this->virtualPackages,
+            false,
+            $this->matchPhpAgainstLowerBound,
         );
     }
 
@@ -140,5 +146,34 @@ final class TodoByPackageVersionRuleTest extends RuleTestCase
                 8,
             ],
         ]);
+    }
+
+    public function testLowerBoundPHPDisabled(): void
+    {
+        $this->workingDirectory = __DIR__ . '/data/phplowerbound';
+        $this->analyse([__DIR__ . '/data/phplowerbound.php'], [
+            ['"php" version requirement ">=8.1" satisfied.', 3],
+            ['"php" version requirement ">=8.2" satisfied.', 4],
+            ['"php" version requirement ">=8.0" satisfied.', 5],
+        ]);
+    }
+
+    public function testLowerBoundPHPEnabled(): void
+    {
+        // composer requires "^8.1 || <8.4": lower bound is 8.1
+        $this->workingDirectory = __DIR__ . '/data/phplowerbound';
+        $this->matchPhpAgainstLowerBound = true;
+        $this->analyse([__DIR__ . '/data/phplowerbound.php'], [
+            ['"php" version requirement ">=8.1" satisfied.', 3],
+            ['"php" version requirement ">=8.0" satisfied.', 5],
+        ]);
+    }
+
+    public function testLowerBoundPHPOpenEnded(): void
+    {
+        // composer requires "<8.4": no lower limit, so no minimum php version is guaranteed
+        $this->workingDirectory = __DIR__ . '/data/phplowerbound-open';
+        $this->matchPhpAgainstLowerBound = true;
+        $this->analyse([__DIR__ . '/data/phplowerbound.php'], []);
     }
 }

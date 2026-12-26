@@ -2,6 +2,9 @@
 
 namespace staabm\PHPStanTodoBy;
 
+use Composer\Semver\Constraint\Bound;
+use Composer\Semver\Constraint\ConstraintInterface;
+use Composer\Semver\Constraint\MultiConstraint;
 use Composer\Semver\VersionParser;
 use OutOfBoundsException;
 use PhpParser\Comment;
@@ -60,6 +63,8 @@ final class TodoByPackageVersionRule implements Rule
      */
     private array $virtualPackages;
 
+    private bool $matchPhpAgainstLowerBound;
+
     /**
      * @var array{versions: array<string, array{version: string, pretty_version?: string}>}
      */
@@ -74,12 +79,14 @@ final class TodoByPackageVersionRule implements Rule
         ExpiredCommentErrorBuilder $errorBuilder,
         string $workingDirectory,
         array $virtualPackages,
-        bool $requireUsername = false
+        bool $requireUsername = false,
+        bool $matchPhpAgainstLowerBound = false
     ) {
         $this->workingDirectory = $workingDirectory;
         $this->virtualPackages = $virtualPackages;
         $this->errorBuilder = $errorBuilder;
         $this->requireUsername = $requireUsername;
+        $this->matchPhpAgainstLowerBound = $matchPhpAgainstLowerBound;
 
         // require the top level installed versions, so we don't mix it up with the one in phpstan.phar
         $installedVersions = $this->workingDirectory . '/vendor/composer/installed.php';
@@ -185,7 +192,30 @@ final class TodoByPackageVersionRule implements Rule
             );
         }
 
+        if ($this->matchPhpAgainstLowerBound) {
+            $lowerBoundProvided = $versionParser->parseConstraints($this->minimumLowerBound($provided)->getVersion());
+            return $lowerBoundProvided->matches($constraint);
+        }
+
         return $provided->matches($constraint);
+    }
+
+    /**
+     * Lowest lower bound of an `||` constraint, ignoring open-ended branches like "<8.4" (whose lower bound is 0).
+     */
+    private function minimumLowerBound(ConstraintInterface $provided): Bound
+    {
+        $lowest = null;
+        if ($provided instanceof MultiConstraint && $provided->isDisjunctive()) {
+            foreach ($provided->getConstraints() as $branch) {
+                $bound = $branch->getLowerBound();
+                if (!$bound->isZero() && (null === $lowest || $bound->compareTo($lowest, '<'))) {
+                    $lowest = $bound;
+                }
+            }
+        }
+
+        return $lowest ?? $provided->getLowerBound();
     }
 
     /**
